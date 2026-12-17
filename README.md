@@ -6,17 +6,20 @@ A Cameroonian Pidgin English (`wes`) training and deployment repository. The loc
 
 The approved destination is [turaco-research/turaco-fako-tts-wes](https://huggingface.co/turaco-research/turaco-fako-tts-wes). Set that exact HF_REPO_ID and use the L4. The Fako workflow below replaces the separate training, evaluation and listener-gated publication commands later in this guide. Do not start a second copy.
 
-After staging data and the secret as described below, run the CPU smoke test. Once it succeeds the second command launches a Modal parent function that coordinates the remaining work, even after the local client disconnects.
+After staging data and the secret as described below, run the CPU smoke test. After it succeeds, deploy the controller once. Submit the job using the deployed function with Modal’s [job queue pattern](https://modal.com/docs/guide/job-queue). The submitter exits as soon as Modal returns a call ID. No local terminal or background process is required.
 
 ```sh
 export MODAL_IMAGE_BUILDER_VERSION=2025.06
 modal run --detach cloud.py --action smoke
-modal run --detach cloud.py --action fako --approve fako-L4-direct
+modal deploy cloud.py
+python submit.py --approve fako-L4-direct
 ```
+
+For recovery, first check `modal app logs turaco-nano-v2 --tail 100`, the job status in the dashboard and the latest matching checkpoint and optimizer files. Confirm that no workflow is active. The submitter checks Modal for running and queued inputs. It uses no local call receipt, project imports or .env file. The returned call ID is for diagnostics only. With unchanged inputs and a completed alignment receipt, use `python submit.py --prepared --approve fako-L4-direct`. This skips alignment and resumes the last complete checkpoint. Do not redeploy during an active run. The deployment has no schedule and scales down to zero workers.
 
 The parent checks the smoke result, runs full alignment on one L4 (30-minute timeout, about $0.37 GPU time at timeout), then runs low and high sequentially on an L4. It selects the lowest validation loss, exports full EMA weights and codec, Q8 weights and voice state, benchmarks on held-out text, and uploads a private Hub commit. Fako trains the backbone directly, so the final checkpoint contains no separate LoRA. The publisher checks remote sizes and synthesizes a WAV from the exact Hub revision before making the model public. The card reports pending listener evaluation and performance warnings. Unlike the optional listener-gated path, this automatic release does not wait for human ratings. On failure check Modal logs before retrying. The volume retains the selected trial, training history, and a published.json receipt in the winning run folder.
 
-The controller follows Modal’s [long training example](https://github.com/modal-labs/modal-examples/blob/main/06_gpu_and_ml/long-training.py) and [detached app lifecycle](https://modal.com/docs/guide/apps). Monitor the run in Modal, or use `modal volume get turaco-nano-v2 /full/selection.json -` after evaluation starts. The prepared volume can also use its pinned cv27.zip. Use the stage.py directory upload for other fresh volumes.
+The controller follows Modal’s [long training example](https://github.com/modal-labs/modal-examples/blob/main/06_gpu_and_ml/long-training.py) and [deployed app lifecycle](https://modal.com/docs/guide/apps). Monitor the run in Modal, or use `modal volume get turaco-nano-v2 /full/selection.json -` after evaluation starts. The prepared volume can also use its pinned cv27.zip. Use the stage.py directory upload for other fresh volumes.
 
 ## What was measured
 

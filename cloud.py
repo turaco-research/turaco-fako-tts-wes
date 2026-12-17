@@ -244,11 +244,17 @@ def align_fako(repo: str, approval: str):
 
 
 @app.function(image=image, timeout=50400, cpu=0.125, memory=512, max_containers=1)
-def workflow(repo: str, approval: str, card: str):
+def workflow(repo: str, approval: str, card: str, prepared: bool = False):
     # This parent lives entirely on Modal even after the local client disconnects.
     guard_fako(repo, approval, card)
-    print("Fako: checking the CPU smoke receipt and preparing CV27", flush=True)
-    print(align_fako.remote(repo, approval), flush=True)
+    if not prepared:
+        print("Fako: checking the CPU smoke receipt and preparing CV27", flush=True)
+        print(align_fako.remote(repo, approval), flush=True)
+    else:
+        print(
+            "Fako: reusing the checked manifests and latest complete checkpoint",
+            flush=True,
+        )
     for name in ("low", "high"):
         print("Fako: training", name, flush=True)
         print(train.remote(name, f"{name}-{card}-{hours}h", card), flush=True)
@@ -269,14 +275,7 @@ def main(
         raise ValueError(mode)
     repo = os.getenv("HF_REPO_ID", "")
     if action == "fako":
-        guard_fako(repo, approve, gpu)
-        receipt = json.loads(b"".join(volume.read_file("/small/passed.json")))
-        if (
-            receipt["upstream"] != "a4a6054db281f0f34f3d44d626a972a44560dc83"
-            or receipt["metrics"]["prompts"] != 4
-        ):
-            raise RuntimeError("Modal smoke test required")
-        print(workflow.remote(repo, approve, gpu))
+        raise RuntimeError("Use submit.py with the persistent Modal deployment")
     elif action == "estimate":
         print(
             f"{gpu}: USD {rates[gpu] * 3600:.3f}/GPU-hour, USD {rates[gpu] * 3600 * hours:.2f} GPU for one {hours}h timeout; CPU, RAM, storage, retries extra"

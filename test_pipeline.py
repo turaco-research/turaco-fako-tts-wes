@@ -131,11 +131,44 @@ class Tests(unittest.TestCase):
                     (FAKO, True),
                 ],
             )
+            expected = calls[1:]
+            calls.clear()
+            align.reset_mock()
+            cloud.workflow.local(FAKO, "fako-L4-direct", "L4", prepared=True)
+            align.remote.assert_not_called()
+            self.assertEqual(calls, expected)
             train.remote.side_effect = RuntimeError("interrupted")
             publish.reset_mock()
             with self.assertRaises(RuntimeError):
                 cloud.workflow.local(FAKO, "fako-L4-direct", "L4")
             publish.remote.assert_not_called()
+
+    def test_persistent_submission(self):
+        from unittest.mock import patch
+        from submit import submit
+        from pipeline import CTC, UPSTREAM
+
+        with (
+            patch("modal.Function.from_name") as lookup,
+            patch("modal.Volume.from_name") as vol,
+        ):
+            fn = lookup.return_value
+            stats = fn.get_current_stats.return_value
+            stats.num_running_inputs = 1
+            stats.backlog = 0
+            with self.assertRaises(RuntimeError):
+                submit("fako-L4-direct", True)
+            fn.spawn.assert_not_called()
+            stats.num_running_inputs = 0
+            vol.return_value.read_file.side_effect = [
+                [json.dumps(dict(upstream=UPSTREAM, metrics=dict(prompts=4))).encode()],
+                [json.dumps(dict(ctc=CTC)).encode()],
+            ]
+            vol.return_value.listdir.return_value = []
+            fn.spawn.return_value.object_id = "fc-test"
+            self.assertEqual(submit("fako-L4-direct", True), "fc-test")
+            fn.spawn.assert_called_once_with(FAKO, "fako-L4-direct", "L4", True)
+            fn.remote.assert_not_called()
 
     def test_release(self):
         root = self.root
