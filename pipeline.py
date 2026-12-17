@@ -159,6 +159,16 @@ def release(root, repo, score_dir, upload=False, automatic=False):
 
     extras = render(root, repo, stats, listening, UPSTREAM)
     if upload:
+        from voices import build
+        from voice_card import update
+
+        build(bundle, root / "eligible.jsonl", bundle)
+        update(bundle, repo)
+        extras.append("voices.json")
+        for item in read(bundle / "voices.json")["voices"].values():
+            extras.append(item["sample"])
+            if item["file"] != "voice.safetensors":
+                extras.append(item["file"])
         api = HfApi(token=os.environ["HF_TOKEN"])
         api.create_repo(repo, private=True, exist_ok=True)
         allowed = [

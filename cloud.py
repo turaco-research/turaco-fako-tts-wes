@@ -67,6 +67,8 @@ image = (
 for f in [
     "card.py",
     "infer.py",
+    "voices.py",
+    "voice_card.py",
     "token_audit.py",
     "corpus.py",
     "fit.py",

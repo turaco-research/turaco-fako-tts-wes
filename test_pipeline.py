@@ -170,6 +170,18 @@ class Tests(unittest.TestCase):
             fn.spawn.assert_called_once_with(FAKO, "fako-L4-direct", "L4", True)
             fn.remote.assert_not_called()
 
+    def test_presets(self):
+        from infer import PRESETS, resolve_voice
+
+        self.assertEqual(len(PRESETS), 16)
+        self.assertEqual(resolve_voice(None), resolve_voice("fako-01"))
+        self.assertEqual(resolve_voice("fako-03"), "voices/fako-03.safetensors")
+        with self.assertRaises(ValueError):
+            resolve_voice("fako-17")
+        clip = self.root / "ref.wav"
+        clip.touch()
+        self.assertEqual(resolve_voice(clip), clip.resolve())
+
     def test_release(self):
         root = self.root
         for bad in ["", V1, "fotiecodes/turaco-nano-tts-wes", "unqualified"]:
