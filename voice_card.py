@@ -1,4 +1,4 @@
-"""Insert the release's actual voice catalog and inference commands."""
+"""Insert the release's actual flavor catalog and inference commands."""
 
 import json
 from pathlib import Path
@@ -7,29 +7,28 @@ from pathlib import Path
 def update(folder, repo):
     catalog = json.loads((folder / "voices.json").read_text())
     card = folder / "README.md"
-    text = card.read_text().replace(
-        "a ready-to-use voice", "16 selectable voice presets"
-    )
-    intro = text.split("## Measured results")[0].split("## Voice library")[0]
+    text = card.read_text()
+    intro = text.split("## Measured results")[0].split("## Flavor library")[0]
+    intro = intro.replace("a default flavor", "16 selectable flavors")
     intro += (
-        """## Voice library
+        """## Flavor library
 
-Fako offers **16 synthetic voice presets**, one per anonymous speaker ID in the training split. Switch voices without retraining or downloading a different model. The same text can be played in multiple voices for dialogue, narration or comparison. The presets vary in pace and tone, and some may sound similar. They are numbered for selection, not ranked by quality.
+Fako’s **16 flavors** are subtle variations in delivery. They can sound very similar. Try the same line with a few flavors to hear the differences in pace and tone. Each flavor uses a reference from a different anonymous speaker ID in the training split. Switching flavors reuses the same model weights. The numbers are labels, not quality rankings.
 
 Each preview says **“"""
         + catalog["text"]
         + """”**. All clips below are synthesized at 24 kHz. No source recordings or participant identifiers are included.
 
-| Voice | Listen | Python option |
+| Flavor | Listen | Python option |
 | --- | --- | --- |
 """
     )
     for name, v in catalog["voices"].items():
         url = f"https://huggingface.co/{repo}/resolve/main/{v['sample']}"
         label = name + (" (default)" if name == "fako-01" else "")
-        intro += f'| {label} | <audio controls preload="none" src="{url}"></audio> [WAV]({url}) | `--voice {name}` |\n'
+        intro += f'| {label} | <audio controls preload="none" src="{url}"></audio> [WAV]({url}) | `--flavor {name}` |\n'
     intro += (
-        "\n[Preset files and checksums](voices.json) · [Research code](https://github.com/"
+        "\n[Flavor files and checksums](voices.json) · [Research code](https://github.com/"
         + repo
         + ")\n\n"
     )
@@ -44,18 +43,18 @@ source .venv/bin/activate
 python -m pip install huggingface_hub
 hf download {repo} infer.py requirements.txt --local-dir .
 python -m pip install -r requirements.txt
-python infer.py "How you dey?" --voice fako-03 --out fako.wav
+python infer.py "How you dey?" --flavor fako-03 --out fako.wav
 ```
 
-List presets, use the default, or supply a clean reference recording you have permission to use:
+List flavors, use the default, or supply a clean reference recording you have permission to use.
 
 ```sh
-python infer.py --list-voices
+python infer.py --list-flavors
 python infer.py "I di go for ma wok." --out default.wav
-python infer.py "I di go for ma wok." --voice my_voice.wav --out custom.wav
+python infer.py "I di go for ma wok." --flavor reference.wav --out custom.wav
 ```
 
-The Python client caches shared weights and fetches only the requested preset. Local reference audio stays on your device. The benchmark below or above concerns the original default voice only.
+The Python client caches shared weights and fetches only the requested flavor. Local reference audio stays on your device. The published benchmark covers only the default flavor, `fako-01`.
 
 """
     text = (
@@ -64,14 +63,7 @@ The Python client caches shared weights and fetches only the requested preset. L
         + "## Browser deployment"
         + text.split("## Browser deployment", 1)[1]
     )
-    card.write_text(
-        text.replace(
-            "The benchmark below or above concerns", "The published benchmark covers"
-        ).replace(
-            "The browser package totals",
-            "With the default voice, the browser package totals",
-        )
-    )
+    card.write_text(text)
 
 
 if __name__ == "__main__":

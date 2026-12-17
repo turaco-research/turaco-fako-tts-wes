@@ -105,6 +105,12 @@ def finalize(root, mode, base, ctc, repo):
     return evaluate(root, base, name, ctc, "test")
 
 
+def ensure_destination(api, repo):
+    """Create missing destinations publicly and leave existing visibility to the owner."""
+    api.create_repo(repo, private=False, exist_ok=True)
+    return not api.model_info(repo).private
+
+
 def release(root, repo, score_dir, upload=False, automatic=False):
     selected = read(root / "selection.json")
     name = selected["name"]
@@ -170,7 +176,7 @@ def release(root, repo, score_dir, upload=False, automatic=False):
             if item["file"] != "voice.safetensors":
                 extras.append(item["file"])
         api = HfApi(token=os.environ["HF_TOKEN"])
-        api.create_repo(repo, private=True, exist_ok=True)
+        public = ensure_destination(api, repo)
         allowed = [
             *extras,
             "README.md",
@@ -204,8 +210,7 @@ def release(root, repo, score_dir, upload=False, automatic=False):
         from infer import synthesize
 
         synthesize("How you dey today?", run / "hub-reload.wav", result.oid, repo)
-        if automatic:
-            api.update_repo_settings(repo, private=False)
+        if public:
             if HfApi(token=False).model_info(repo, revision=result.oid).private:
                 raise RuntimeError("public access check failed")
         write(run / "published.json", dict(url=result.commit_url, revision=result.oid))

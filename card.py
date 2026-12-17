@@ -161,7 +161,7 @@ tags:
 
 Fako is part of the **Turaco family**, a Turaco Research initiative to build speech and language tools for African languages that are underrepresented in today’s technology. The aim is to let people hear and use their language in everyday applications, even on a laptop or in a browser without a dedicated GPU.
 
-For this release we expanded the training pool beyond a single speaker while keeping the six-layer architecture compact. Fako has **{count / 1e6:.1f} million parameters**, including the speech codec. The download includes complete weights, a tokenizer and a ready-to-use voice.
+For this release we expanded the training pool beyond a single speaker while keeping the six-layer architecture compact. Fako has **{count / 1e6:.1f} million parameters**, including the speech codec. The download includes complete weights, a tokenizer and a default flavor.
 
 ## Measured results
 
@@ -212,7 +212,7 @@ The two panels have independent scales. Training points represent logged batches
 
 ## Use Fako
 
-Install the [inference dependencies](requirements.txt) with Python 3.12 and Git. The included voice works without the training recordings.
+Install the [inference dependencies](requirements.txt) with Python 3.12 and Git. The default flavor works without the training recordings.
 
 ```sh
 pip install huggingface_hub
@@ -223,9 +223,9 @@ python infer.py "I di go for ma wok." --out fako.wav
 
 ## Browser deployment
 
-The browser package totals **{total / 1e6:.2f} MB** before the WASM engine. Load [Q8 weights](browser/model.q8.gguf), [browser configuration](browser/config.json), [tokenizer](tokenizer.json) and [voice state](voice.safetensors) in the Phonon CPU worker. The Q8 file retains the decoder and omits the unused speaker encoder. [File sizes and SHA-256 checksums](browser/manifest.json)
+With the default flavor, the browser package totals **{total / 1e6:.2f} MB** before the WASM engine. Load [Q8 weights](browser/model.q8.gguf), [browser configuration](browser/config.json), [tokenizer](tokenizer.json) and [default conditioning file](voice.safetensors) in the Phonon CPU worker. The Q8 file retains the decoder and omits the unused speaker encoder. [File sizes and SHA-256 checksums](browser/manifest.json)
 
-These tests use the browser engine in Node. Physical mobile devices, unseen voices, long passages and spontaneous dialogue require separate evaluation. Use voices with permission and identify synthetic speech.
+These tests use the browser engine in Node. Physical mobile devices, unseen speakers, long passages and spontaneous dialogue require separate evaluation. Use voices with permission and identify synthetic speech.
 
 ## License, distribution and attribution
 

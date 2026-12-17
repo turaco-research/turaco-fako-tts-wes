@@ -170,10 +170,26 @@ class Tests(unittest.TestCase):
             fn.spawn.assert_called_once_with(FAKO, "fako-L4-direct", "L4", True)
             fn.remote.assert_not_called()
 
-    def test_presets(self):
-        from infer import PRESETS, resolve_voice
+    def test_visibility(self):
+        from unittest.mock import Mock
+        from pipeline import ensure_destination
 
-        self.assertEqual(len(PRESETS), 16)
+        for private in (True, False):
+            api = Mock()
+            api.model_info.return_value.private = private
+            self.assertEqual(ensure_destination(api, FAKO), not private)
+            api.create_repo.assert_called_once_with(FAKO, private=False, exist_ok=True)
+            api.update_repo_settings.assert_not_called()
+
+    def test_flavors(self):
+        from infer import FLAVORS, resolve_voice, parse_args
+
+        for flag in ("--list-flavors", "--list-voices"):
+            self.assertTrue(parse_args([flag]).list_flavors)
+        for flag in ("--flavor", "--voice"):
+            self.assertEqual(parse_args(["Hello", flag, "fako-03"]).flavor, "fako-03")
+
+        self.assertEqual(len(FLAVORS), 16)
         self.assertEqual(resolve_voice(None), resolve_voice("fako-01"))
         self.assertEqual(resolve_voice("fako-03"), "voices/fako-03.safetensors")
         with self.assertRaises(ValueError):

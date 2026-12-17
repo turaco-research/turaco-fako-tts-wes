@@ -1,12 +1,12 @@
 # Turaco Fako
 
-**Cameroon Pidgin English speech synthesis · 16 voice presets · 24 kHz**
+**Cameroon Pidgin English speech synthesis · 16 flavors · 24 kHz**
 
 [Model and audio samples](https://huggingface.co/turaco-research/turaco-fako-tts-wes) · [Evaluation data](https://huggingface.co/turaco-research/turaco-fako-tts-wes/blob/main/evaluation.json) · [Training guide](docs/training.md)
 
 Fako is a compact text-to-speech model for Cameroon Pidgin English (WES). It is part of the Turaco family, a research initiative building language tools for underrepresented African languages. We wanted to give listeners more choice in how Pidgin sounds on their devices while keeping the download small enough for a browser.
 
-Fako keeps the six-layer speech model and 24 kHz codec together in a single checkpoint. A separate voice file conditions the model. Switching voices reuses the same weights.
+Fako keeps the six-layer speech model and 24 kHz codec together in a single checkpoint. Each flavor uses a small conditioning file. Switching flavors reuses the same weights.
 
 ## Generate your first sentence
 
@@ -16,23 +16,23 @@ Use Python 3.12 and Git. From the root of this checkout on macOS or Linux, run
 python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install ./vendor soundfile pyyaml
-python infer.py "How you dey?" --voice fako-03 --out fako.wav
+python infer.py "How you dey?" --flavor fako-03 --out fako.wav
 ```
 
-The first call downloads the model, tokenizer, configuration and selected voice from Hugging Face. Subsequent calls reuse the cache. To run offline after downloading the files, set `HF_HUB_OFFLINE=1`. No GPU or training corpus is needed.
+The first call downloads the model, tokenizer, configuration and selected flavor from Hugging Face. Subsequent calls reuse the cache. To run offline after downloading the files, set `HF_HUB_OFFLINE=1`. No GPU or training corpus is needed.
 
-## Choose a voice
+## Choose a flavor
 
 ```sh
-python infer.py --list-voices
+python infer.py --list-flavors
 python infer.py "I di go for ma wok." --out default.wav
-python infer.py "I di go for ma wok." --voice fako-16 --out alternate.wav
-python infer.py "I di go for ma wok." --voice reference.wav --out custom.wav
+python infer.py "I di go for ma wok." --flavor fako-16 --out alternate.wav
+python infer.py "I di go for ma wok." --flavor reference.wav --out custom.wav
 ```
 
-The 16 presets correspond to 16 anonymous speaker IDs in the training split. `fako-01` preserves the original release voice. The numbers carry no demographic meaning. Each link below plays the same synthesized line, “We no di hear you fine.”
+Fako’s 16 flavors are subtle variations in delivery. They can sound very similar, especially on short lines. Each uses a reference from a different anonymous speaker ID in the training split. The default is `fako-01`. The numbers carry no demographic meaning. Each link below plays the same synthesized line, “We no di hear you fine.”
 
-| Voice | Voice | Voice | Voice |
+| Flavor | Flavor | Flavor | Flavor |
 | --- | --- | --- | --- |
 | [fako-01](https://huggingface.co/turaco-research/turaco-fako-tts-wes/resolve/main/samples/fako-01.wav) | [fako-02](https://huggingface.co/turaco-research/turaco-fako-tts-wes/resolve/main/samples/fako-02.wav) | [fako-03](https://huggingface.co/turaco-research/turaco-fako-tts-wes/resolve/main/samples/fako-03.wav) | [fako-04](https://huggingface.co/turaco-research/turaco-fako-tts-wes/resolve/main/samples/fako-04.wav) |
 | [fako-05](https://huggingface.co/turaco-research/turaco-fako-tts-wes/resolve/main/samples/fako-05.wav) | [fako-06](https://huggingface.co/turaco-research/turaco-fako-tts-wes/resolve/main/samples/fako-06.wav) | [fako-07](https://huggingface.co/turaco-research/turaco-fako-tts-wes/resolve/main/samples/fako-07.wav) | [fako-08](https://huggingface.co/turaco-research/turaco-fako-tts-wes/resolve/main/samples/fako-08.wav) |
@@ -55,9 +55,9 @@ Use a clean recording of one speaker for custom conditioning. Only use voices yo
 | Peak process memory | 539.4 MiB | 537.2 MiB |
 | English ASR character error rate | 49.36% | 48.19% |
 
-Both releases ran on 50 held-out prompts with matched seeds in Phonon 0.7.1, Node WebAssembly SIMD, on a four-core Modal CPU worker. A real-time factor below 1 means synthesis finished faster than playback. The measurements cover the default voice only. Fako was slightly slower on this run. English ASR can misinterpret correct Pidgin. Native-speaker ratings for pronunciation, naturalness and expressiveness remain open.
+Both releases ran on 50 held-out prompts with matched seeds in Phonon 0.7.1, Node WebAssembly SIMD, on a four-core Modal CPU worker. A real-time factor below 1 means synthesis finished faster than playback. The measurements cover the default flavor only. Fako was slightly slower on this run. English ASR can misinterpret correct Pidgin. Native-speaker ratings for pronunciation, naturalness and expressiveness remain open.
 
-![Default voice runtime measurements](https://huggingface.co/turaco-research/turaco-fako-tts-wes/resolve/main/benchmark.svg)
+![Default flavor runtime measurements](https://huggingface.co/turaco-research/turaco-fako-tts-wes/resolve/main/benchmark.svg)
 
 ## Data and training
 
@@ -82,10 +82,10 @@ Two independent 1,500-step trials used AdamW and a cosine learning-rate schedule
 | Audit and align audio | [corpus.py](corpus.py), [prepare.py](prepare.py) |
 | Train, resume and select | [fit.py](fit.py), [cloud.py](cloud.py) |
 | Export full and Q8 weights | [export.py](export.py) |
-| Build presets and samples | [voices.py](voices.py) |
+| Build flavors and samples | [voices.py](voices.py) |
 | Benchmark and publish | [evaluate.py](evaluate.py), [pipeline.py](pipeline.py) |
 
-See the [training guide](docs/training.md) for environment setup, automated tests, Modal deployment, recovery and release checks. For browser inference, load the Q8 model, browser config, tokenizer and one voice state from the same Hub revision. [voices.json](https://huggingface.co/turaco-research/turaco-fako-tts-wes/blob/main/voices.json) provides paths, byte counts and SHA-256 digests.
+See the [training guide](docs/training.md) for environment setup, automated tests, Modal deployment, recovery and release checks. For browser inference, load the Q8 model, browser config, tokenizer and one flavor’s conditioning file from the same Hub revision. [Flavor catalog](https://huggingface.co/turaco-research/turaco-fako-tts-wes/blob/main/voices.json) provides paths, byte counts and SHA-256 digests.
 
 ## License and attribution
 
