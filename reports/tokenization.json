@@ -1,0 +1,17 @@
+{
+  "test": {
+    "tokens": 5024,
+    "unknown": 0,
+    "words": 3112
+  },
+  "train": {
+    "tokens": 91396,
+    "unknown": 0,
+    "words": 55580
+  },
+  "validation": {
+    "tokens": 5140,
+    "unknown": 0,
+    "words": 3053
+  }
+}

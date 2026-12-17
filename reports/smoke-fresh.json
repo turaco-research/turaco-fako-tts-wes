@@ -1,0 +1,38 @@
+{
+  "metrics": {
+    "candidate": {
+      "cpu": "Apple M1",
+      "english_ctc_cer": 0.48314606741573035,
+      "first_ms_p50": 91.28189600000002,
+      "first_ms_p95": 115.56247684999991,
+      "load_ms": 142.623917,
+      "node": "v24.22.2",
+      "peak_rss_mib": 643.71875,
+      "rtf_p50": 0.38458171650000006,
+      "rtf_p95": 0.4359963526388889,
+      "seconds_p50": 2.04,
+      "seconds_p95": 2.148
+    },
+    "prompts": 4,
+    "split": "validation",
+    "v1": {
+      "cpu": "Apple M1",
+      "english_ctc_cer": 0.43820224719101125,
+      "first_ms_p50": 99.75864600000011,
+      "first_ms_p95": 109.50962674999994,
+      "load_ms": 470.854875,
+      "node": "v24.22.2",
+      "peak_rss_mib": 607.640625,
+      "rtf_p50": 0.35419558253761585,
+      "rtf_p95": 0.3617030246180555,
+      "seconds_p50": 2.0,
+      "seconds_p95": 2.148
+    }
+  },
+  "upstream": "a4a6054db281f0f34f3d44d626a972a44560dc83",
+  "validation": {
+    "file": "ema-2.safetensors",
+    "loss": 0.565640926361084,
+    "step": 2
+  }
+}

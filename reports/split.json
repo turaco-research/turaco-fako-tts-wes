@@ -1,0 +1,26 @@
+{
+  "test": {
+    "clips": 447,
+    "hours": 0.50361,
+    "pcm": 447,
+    "speakers": 13,
+    "texts": 50,
+    "v1_seen": 0
+  },
+  "train": {
+    "clips": 8096,
+    "hours": 9.23498,
+    "pcm": 8096,
+    "speakers": 16,
+    "texts": 897,
+    "v1_seen": 8096
+  },
+  "validation": {
+    "clips": 467,
+    "hours": 0.51891,
+    "pcm": 467,
+    "speakers": 15,
+    "texts": 51,
+    "v1_seen": 0
+  }
+}

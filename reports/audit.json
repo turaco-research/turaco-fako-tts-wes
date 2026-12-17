@@ -1,0 +1,73 @@
+{
+  "decoded": 9417,
+  "duration_disagreement_over_100ms": 0,
+  "files": 9417,
+  "invalidated": {
+    "clips": 51,
+    "hours": 0.02716,
+    "pcm": 51,
+    "speakers": 2,
+    "texts": 51,
+    "v1_seen": 47
+  },
+  "official": {
+    "dev": 324,
+    "test": 322,
+    "train": 352
+  },
+  "other": {
+    "clips": 348,
+    "hours": 0.46809,
+    "pcm": 348,
+    "speakers": 2,
+    "texts": 316,
+    "v1_seen": 320
+  },
+  "rejected": {
+    "duration": 5,
+    "quiet": 3
+  },
+  "speaker_sizes": [
+    999,
+    999,
+    999,
+    998,
+    997,
+    985,
+    814,
+    580,
+    527,
+    396,
+    371,
+    204,
+    72,
+    54,
+    10,
+    5
+  ],
+  "total": {
+    "clips": 9417,
+    "hours": 10.77212,
+    "pcm": 9417,
+    "speakers": 18,
+    "texts": 998,
+    "v1_seen": 8468
+  },
+  "usable": {
+    "clips": 9010,
+    "hours": 10.2575,
+    "pcm": 9010,
+    "speakers": 16,
+    "texts": 998,
+    "v1_seen": 8096
+  },
+  "v1_train_keys": 897,
+  "validated": {
+    "clips": 9018,
+    "hours": 10.27687,
+    "pcm": 9018,
+    "speakers": 16,
+    "texts": 998,
+    "v1_seen": 8101
+  }
+}
