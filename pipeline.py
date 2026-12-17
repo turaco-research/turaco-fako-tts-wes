@@ -105,7 +105,7 @@ def finalize(root, mode, base, ctc, repo):
     return evaluate(root, base, name, ctc, "test")
 
 
-def release(root, repo, score_dir, upload=False):
+def release(root, repo, score_dir, upload=False, automatic=False):
     selected = read(root / "selection.json")
     name = selected["name"]
     if target(repo) != selected["repo"] or name not in ("low", "high", "distill"):
@@ -117,17 +117,30 @@ def release(root, repo, score_dir, upload=False):
         raise ValueError("test incomplete")
     files = list(score_dir.glob("*.csv"))
     stats["listeners"] = len(files)
-    mos = stats["mos"] = ratings(out, files)
-    for axis, value in mos["candidate"].items():
-        if value <= mos["v1"][axis]:
-            raise ValueError(f"no listening gain for {axis}")
-    for metric in ("rtf_p50", "first_ms_p50", "peak_rss_mib"):
-        if stats["candidate"][metric] > 1.10 * stats["v1"][metric]:
-            raise ValueError(f"regression: {metric}")
+    if automatic and repo != "turaco-research/turaco-fako-tts-wes":
+        raise ValueError("unapproved public destination")
+    if automatic:
+        stats["listeners"] = 0
+        listening = "Native-speaker pronunciation, naturalness and expressiveness ratings are pending."
+    else:
+        mos = stats["mos"] = ratings(out, files)
+        for axis, value in mos["candidate"].items():
+            if value <= mos["v1"][axis]:
+                raise ValueError(f"no listening gain for {axis}")
+        listening = f"{len(files)} listener sheets on a 1–5 scale. Fako {mos['candidate']}. V1 {mos['v1']}."
+    regressions = [
+        k
+        for k in ("rtf_p50", "first_ms_p50", "peak_rss_mib")
+        if stats["candidate"][k] > 1.10 * stats["v1"][k]
+    ]
+    stats["performance_warnings"] = regressions
+    if regressions and not automatic:
+        raise ValueError(f"regressions: {regressions}")
     bundle = run / "bundle"
     for f, metadata in read(bundle / "browser/manifest.json").items():
         if digest((bundle / f).read_bytes()) != metadata["sha256"]:
             raise ValueError("bundle changed")
+    shutil.copyfile("infer.py", bundle / "infer.py")
     write(bundle / "evaluation.json", stats)
     write(
         bundle / "training.json",
@@ -148,7 +161,7 @@ pipeline_tag: text-to-speech
 license: cc-by-4.0
 base_model: {V1}
 ---
-# Turaco Nano V2
+# Fako · Turaco Nano V2
 
 Cameroonian Pidgin English speech synthesis by Turaco Research. Six-layer Pocket TTS,
 24 kHz. Based on [Kyutai Pocket TTS](https://huggingface.co/kyutai/pocket-tts)
@@ -156,12 +169,21 @@ and [Turaco Nano V1](https://huggingface.co/{V1}). Adapted with Common Voice 27.
 wes validated audio. Training route `{name}`, selected at step {selected["best"]["step"]}.
 See training.json for accepted clips and pinned sources.
 
-Use Pocket TTS at revision {UPSTREAM} with the downloaded wes.yaml and voice.safetensors.
+The standalone FP32 weights contain the six-layer model and Mimi codec. No adapter or parent weights are required.
+
+## Generate a WAV with Python 3.12
+```sh
+pip install "pocket-tts @ git+https://github.com/kyutai-labs/pocket-tts.git@{UPSTREAM}" soundfile pyyaml huggingface_hub
+python -c "from huggingface_hub import hf_hub_download; hf_hub_download('{repo}', 'infer.py', local_dir='.')"
+python infer.py "How you dey today?" --out fako.wav
+```
+
 Phonon 0.7.1 loads browser/model.q8.gguf, tokenizer.json, browser/config.json and voice.safetensors.
 
 ## Evaluation
-50 held-out prompts, shared speakers. {len(files)} listener sheets, 1–5 scale.
-Candidate mean scores {mos["candidate"]}. V1 mean scores {mos["v1"]}.
+50 held-out prompts, shared speakers. {listening}
+Metrics more than 10% above V1 (lower is better) include {regressions or "none"}.
+No improved speech quality is claimed without listener evidence.
 Median first frame {stats["candidate"]["first_ms_p50"]:.1f} ms and real-time factor
 {stats["candidate"]["rtf_p50"]:.3f} on {stats["candidate"]["cpu"]} in Node WASM.
 See evaluation.json for paired metrics. English CTC character error is biased for Pidgin.
@@ -173,6 +195,7 @@ Use authorized voices, disclose synthetic speech and avoid impersonation.
         api.create_repo(repo, private=True, exist_ok=True)
         allowed = [
             "README.md",
+            "infer.py",
             "wes.yaml",
             "model.safetensors",
             "voice.safetensors",
@@ -199,6 +222,14 @@ Use authorized voices, disclose synthetic speech and avoid impersonation.
         }
         if any(sizes.get(f) != (bundle / f).stat().st_size for f in allowed):
             raise RuntimeError("remote verification failed")
+        from infer import synthesize
+
+        synthesize("How you dey today?", run / "hub-reload.wav", result.oid, repo)
+        if automatic:
+            api.update_repo_settings(repo, private=False)
+            if HfApi(token=False).model_info(repo, revision=result.oid).private:
+                raise RuntimeError("public access check failed")
+        write(run / "published.json", dict(url=result.commit_url, revision=result.oid))
         return result.commit_url
     return bundle
 

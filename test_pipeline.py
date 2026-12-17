@@ -7,7 +7,7 @@ from corpus import digest, key, normalize, rows, write
 from prepare import valid, partition
 from pipeline import target, V1, winner, release
 from evaluate import ratings
-from cloud import authorize
+from cloud import authorize, guard_fako, FAKO
 from fit import config, TRIALS
 from training.args import load_args
 
@@ -93,6 +93,50 @@ class Tests(unittest.TestCase):
         self.assertEqual(winner(root, "direct"), "high")
         self.assertEqual(winner(root, "teacher"), "distill")
 
+    def test_fako_guard(self):
+        guard_fako(FAKO, "fako-L4-direct", "L4")
+        for args in [
+            (V1, "fako-L4-direct", "L4"),
+            (FAKO, "", "L4"),
+            (FAKO, "fako-L4-direct", "H100"),
+        ]:
+            with self.assertRaises(ValueError):
+                guard_fako(*args)
+
+    def test_fako_controller(self):
+        import cloud
+        from unittest.mock import patch
+
+        calls = []
+
+        def record(*args):
+            calls.append(args)
+
+        with (
+            patch.object(cloud, "align_fako") as align,
+            patch.object(cloud, "train") as train,
+            patch.object(cloud, "cpu") as cpu,
+            patch.object(cloud, "publish") as publish,
+        ):
+            for fn in (align, train, cpu, publish):
+                fn.remote.side_effect = record
+            cloud.workflow.local(FAKO, "fako-L4-direct", "L4")
+            self.assertEqual(
+                calls,
+                [
+                    (FAKO, "fako-L4-direct"),
+                    ("low", "low-L4-3h", "L4"),
+                    ("high", "high-L4-3h", "L4"),
+                    ("evaluate", "direct", FAKO),
+                    (FAKO, True),
+                ],
+            )
+            train.remote.side_effect = RuntimeError("interrupted")
+            publish.reset_mock()
+            with self.assertRaises(RuntimeError):
+                cloud.workflow.local(FAKO, "fako-L4-direct", "L4")
+            publish.remote.assert_not_called()
+
     def test_release(self):
         root = self.root
         for bad in ["", V1, "fotiecodes/turaco-nano-tts-wes", "unqualified"]:
@@ -126,6 +170,13 @@ class Tests(unittest.TestCase):
             bundle / "browser/manifest.json", {"wes.yaml": {"sha256": digest(b"test")}}
         )
         self.assertTrue((release(root, repo, root) / "README.md").exists())
+        with self.assertRaises(ValueError):
+            release(root, repo, root, automatic=True)
+        write(root / "selection.json", dict(name="low", repo=FAKO, best={"step": 250}))
+        release(root, FAKO, root / "unrated", automatic=True)
+        self.assertIn("ratings are pending", (bundle / "README.md").read_text())
+        self.assertTrue((bundle / "infer.py").exists())
+        write(root / "selection.json", dict(name="low", repo=repo, best={"step": 250}))
         (bundle / "wes.yaml").write_text("changed")
         with self.assertRaises(ValueError):
             release(root, repo, root)

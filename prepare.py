@@ -1,3 +1,4 @@
+import os
 import json
 import random
 import subprocess
@@ -75,7 +76,7 @@ def prepare(root, ctc, limit=False):
                 "--model",
                 str(ctc),
                 "--batch-size",
-                "4",
+                os.getenv("ALIGN_BATCH", "4"),
                 "--resume",
             ],
             check=True,

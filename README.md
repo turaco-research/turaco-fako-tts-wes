@@ -1,6 +1,22 @@
-# Turaco Nano V2
+# Fako · Turaco Nano V2
 
 A Cameroonian Pidgin English (`wes`) training and deployment repository. The local smoke candidate is for engineering checks only. No production V2 weights or quality improvements are claimed.
+
+## Fako unattended release
+
+The approved destination is [turaco-research/turaco-fako-tts-wes](https://huggingface.co/turaco-research/turaco-fako-tts-wes). Set that exact HF_REPO_ID and use the L4. The Fako workflow below replaces the separate training, evaluation and listener-gated publication commands later in this guide. Do not start a second copy.
+
+After staging data and the secret as described below, run the CPU smoke test. Once it succeeds the second command launches a Modal parent function that coordinates the remaining work, even after the local client disconnects.
+
+```sh
+export MODAL_IMAGE_BUILDER_VERSION=2025.06
+modal run --detach cloud.py --action smoke
+modal run --detach cloud.py --action fako --approve fako-L4-direct
+```
+
+The parent checks the smoke result, runs full alignment on one L4 (30-minute timeout, about $0.37 GPU time at timeout), then runs low and high sequentially on an L4. It selects the lowest validation loss, exports full EMA weights and codec, Q8 weights and voice state, benchmarks on held-out text, and uploads a private Hub commit. Fako trains the backbone directly, so the final checkpoint contains no separate LoRA. The publisher checks remote sizes and synthesizes a WAV from the exact Hub revision before making the model public. The card reports pending listener evaluation and performance warnings. Unlike the optional listener-gated path, this automatic release does not wait for human ratings. On failure check Modal logs before retrying. The volume retains the selected trial, training history, and a published.json receipt in the winning run folder.
+
+The controller follows Modal’s [long training example](https://github.com/modal-labs/modal-examples/blob/main/06_gpu_and_ml/long-training.py) and [detached app lifecycle](https://modal.com/docs/guide/apps). Monitor the run in Modal, or use `modal volume get turaco-nano-v2 /full/selection.json -` after evaluation starts. The prepared volume can also use its pinned cv27.zip. Use the stage.py directory upload for other fresh volumes.
 
 ## What was measured
 
@@ -81,7 +97,7 @@ modal volume get turaco-nano-v2 /full/validation_qc.json -
 
 3. Confirm both CPU stages succeeded and review the estimate. At the checked L4 price of $0.000206/s, two direct jobs at three hours each cost $4.45 for GPU time. Allow roughly $7–10 total for those two jobs, four CPU cores, 16 GiB RAM per job, preprocessing and evaluation. Actual charges depend on duration, resource usage, image builds, storage and retries. This is a planning allowance, not a billing cap. A teacher and distillation pair on L40S at $0.000553/s adds up to $11.94 of GPU time for two three-hour attempts before overhead. Refresh prices before approving. No GPU throughput has been measured.
 
-4. Only after explicit cost approval run the matching commands. Each training invocation has a three-hour timeout. Each retry incurs new charges. The approval string is an operator safeguard, not access control. Restrict workspace permissions. The CLI checks smoke and preparation receipts before dispatch. Direct calls to remote functions outside the CLI bypass the local check.
+4. For manually driven runs, only after explicit cost approval run the matching commands. Each training invocation has a three-hour timeout. Each retry incurs new charges. The approval string is an operator safeguard, not access control. Restrict workspace permissions. The CLI checks smoke and preparation receipts before dispatch. Direct calls to remote functions outside the CLI bypass the local check.
 
 ```sh
 modal run --detach cloud.py --action train --trial low --approve low-L4-3h
@@ -115,6 +131,6 @@ python stage.py ratings
 modal run cloud.py --action publish --approve owner/new-model
 ```
 
-Publication requires higher mean scores on all three axes and at most 10% regression in median RTF, median first frame and peak memory. Those are initial release criteria, not statistical significance tests. The publisher checks hashes, creates a private repository if absent, preserves existing visibility, uploads an allowlist in one [Hub commit](https://huggingface.co/docs/huggingface_hub/guides/upload) and verifies file sizes at the returned revision. Raw recordings, transcripts, individual ratings and optimizer states are excluded.
+The optional manual publication route requires higher mean scores on all three axes and at most 10% regression in median RTF, median first frame and peak memory. Those are initial release criteria, not statistical significance tests. The publisher checks hashes, creates a private repository if absent, preserves existing visibility, uploads an allowlist in one [Hub commit](https://huggingface.co/docs/huggingface_hub/guides/upload) and verifies file sizes at the returned revision. Raw recordings, transcripts, individual ratings and optimizer states are excluded.
 
 For the existing browser demo update the Hub owner, repository and immutable commit in src/speech/assets.ts. Verify sizes against browser/manifest.json and invalidate any old cache keys. The four paths are browser/model.q8.gguf, browser/config.json, tokenizer.json and voice.safetensors. The quantizer omits the Mimi speaker encoder. Use the packaged voice for browser playback. Public browser access requires readable assets. Never embed a private token in browser code. Check playback, cancellation, offline caching and actual mobile latency before rollout.
