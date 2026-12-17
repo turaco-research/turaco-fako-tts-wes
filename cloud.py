@@ -65,6 +65,7 @@ image = (
     .add_local_dir("reports", "/app/reports")
 )
 for f in [
+    "card.py",
     "infer.py",
     "token_audit.py",
     "corpus.py",
@@ -179,6 +180,15 @@ def train(trial: str, approval: str, kind: str):
         raise ValueError("teacher incomplete")
     base, _ = p.assets()
     try:
+        import torch
+
+        if not torch.cuda.is_available():
+            raise RuntimeError("CUDA missing")
+        (root / trial).mkdir(exist_ok=True)
+        p.write(
+            root / trial / "hardware.json",
+            dict(gpu=torch.cuda.get_device_name(0), torch=str(torch.__version__)),
+        )
         result = p.fit(root, base, trial)
         p.write(root / trial / "complete.json", result)
         return result

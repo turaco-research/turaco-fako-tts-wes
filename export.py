@@ -33,6 +33,10 @@ def export(root, name, base, repo):
         )
         path.write_text(yaml.safe_dump(spec))
     model = TTSModel.load_model(config=root / name / "local.yaml", temp=0.3)
+    write(
+        root / name / "architecture.json",
+        dict(parameters=sum(t.numel() for t in model.parameters())),
+    )
     prompt = next(
         r
         for r in rows(root / "eligible.jsonl")

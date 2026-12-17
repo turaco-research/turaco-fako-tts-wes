@@ -7,6 +7,7 @@ await init({module_or_path:read(new URL(import.meta.resolve('phonon-tts/wasm/pho
 const model=await Model.load(read(weights),read(tokenizer),read(config),'q8','none','none',undefined,'cpu')
 const speaker=model.add_voice(read(voice))
 const load_ms=performance.now()-started
+let peak=process.memoryUsage.rss()
 const rate=model.sample_rate()
 if (rate!==24000) throw Error('unexpected sample rate')
 const prompts=JSON.parse(read(script))
@@ -21,6 +22,7 @@ for (const [i,text] of [prompts[0],...prompts].entries()){
       const f=await model.generation_step()
       if(!f) break
       first??=performance.now()-start
+      peak=Math.max(peak,process.memoryUsage.rss())
       if(!f.every(Number.isFinite)) throw Error('nonfinite output')
       frames.push(Buffer.from(new Uint8Array(f.buffer,f.byteOffset,f.byteLength)))
       samples+=f.length
@@ -34,4 +36,4 @@ for (const [i,text] of [prompts[0],...prompts].entries()){
     results.push({first_ms:first,rtf:elapsed*rate/1000/samples,seconds:samples/rate})
   }
 }
-write(out+'/timing.json',JSON.stringify({cpu:cpus()[0].model,node:process.version,load_ms,peak_rss_mib:process.resourceUsage().maxRSS/1024,results}))
+write(out+'/timing.json',JSON.stringify({cpu:cpus()[0].model,node:process.version,load_ms,peak_rss_mib:peak/1048576,results}))

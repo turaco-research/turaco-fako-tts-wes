@@ -155,45 +155,14 @@ def release(root, repo, score_dir, upload=False, automatic=False):
     )
     shutil.copyfile(run / "recipe.yaml", bundle / "training.yaml")
     shutil.copyfile(root / "split.json", bundle / "split.json")
-    (bundle / "README.md").write_text(f"""---
-language: [wes]
-pipeline_tag: text-to-speech
-license: cc-by-4.0
-base_model: {V1}
----
-# Fako · Turaco Nano V2
+    from card import render
 
-Cameroonian Pidgin English speech synthesis by Turaco Research. Six-layer Pocket TTS,
-24 kHz. Based on [Kyutai Pocket TTS](https://huggingface.co/kyutai/pocket-tts)
-and [Turaco Nano V1](https://huggingface.co/{V1}). Adapted with Common Voice 27.0
-wes validated audio. Training route `{name}`, selected at step {selected["best"]["step"]}.
-See training.json for accepted clips and pinned sources.
-
-The standalone FP32 weights contain the six-layer model and Mimi codec. No adapter or parent weights are required.
-
-## Generate a WAV with Python 3.12
-```sh
-pip install "pocket-tts @ git+https://github.com/kyutai-labs/pocket-tts.git@{UPSTREAM}" soundfile pyyaml huggingface_hub
-python -c "from huggingface_hub import hf_hub_download; hf_hub_download('{repo}', 'infer.py', local_dir='.')"
-python infer.py "How you dey today?" --out fako.wav
-```
-
-Phonon 0.7.1 loads browser/model.q8.gguf, tokenizer.json, browser/config.json and voice.safetensors.
-
-## Evaluation
-50 held-out prompts, shared speakers. {listening}
-Metrics more than 10% above V1 (lower is better) include {regressions or "none"}.
-No improved speech quality is claimed without listener evidence.
-Median first frame {stats["candidate"]["first_ms_p50"]:.1f} ms and real-time factor
-{stats["candidate"]["rtf_p50"]:.3f} on {stats["candidate"]["cpu"]} in Node WASM.
-See evaluation.json for paired metrics. English CTC character error is biased for Pidgin.
-Short read speech limits conversational range. Unseen voices and mobile devices are unverified.
-Use authorized voices, disclose synthetic speech and avoid impersonation.
-""")
+    extras = render(root, repo, stats, listening, UPSTREAM)
     if upload:
         api = HfApi(token=os.environ["HF_TOKEN"])
         api.create_repo(repo, private=True, exist_ok=True)
         allowed = [
+            *extras,
             "README.md",
             "infer.py",
             "wes.yaml",
@@ -212,7 +181,7 @@ Use authorized voices, disclose synthetic speech and avoid impersonation.
             repo_id=repo,
             folder_path=bundle,
             allow_patterns=allowed,
-            commit_message="Validated Turaco Nano V2",
+            commit_message="Publish Fako weights, browser bundle and measured benchmarks",
         )
         sizes = {
             f.rfilename: f.size

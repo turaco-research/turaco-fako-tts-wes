@@ -147,8 +147,22 @@ class Tests(unittest.TestCase):
         bundle = root / "low/bundle"
         out.mkdir(parents=True)
         (bundle / "browser").mkdir(parents=True)
-        write(root / "selection.json", dict(name="low", repo=repo, best={"step": 250}))
-        metrics = dict(first_ms_p50=150, rtf_p50=0.8, peak_rss_mib=600, cpu="test")
+        write(
+            root / "selection.json",
+            dict(name="low", repo=repo, best={"step": 250, "loss": 0.5}),
+        )
+        metrics = dict(
+            first_ms_p50=150,
+            rtf_p50=0.8,
+            peak_rss_mib=600,
+            cpu="test",
+            node="test",
+            load_ms=200,
+            first_ms_p95=160,
+            rtf_p95=1,
+            seconds_p50=2,
+            english_ctc_cer=0.5,
+        )
         write(
             out / "metrics.json",
             dict(prompts=50, split="test", v1=metrics, candidate=metrics),
@@ -162,21 +176,72 @@ class Tests(unittest.TestCase):
         with self.assertRaises(ValueError):
             ratings(out, sheets[:2])
         for s in ["train", "validation"]:
-            write(root / f"{s}_qc.json", {"accepted": {}})
-        write(root / "split.json", {})
-        (root / "low/recipe.yaml").write_text("test: true")
+            write(
+                root / f"{s}_qc.json",
+                {"accepted": {"clips": 10, "hours": 1, "speakers": 2}},
+            )
+        write(root / "split.json", {"test": {"clips": 50}})
+        write(root / "low/hardware.json", {"gpu": "fixture"})
+        write(root / "low/architecture.json", {"parameters": 42})
+        from corpus import lines
+
+        lines(
+            root / "low/progress.jsonl",
+            [
+                dict(type=t, step=i, metrics=dict(loss=l))
+                for t in ("train", "valid")
+                for i, l in [(125, 0.7), (250, 0.5)]
+            ],
+        )
+        write(
+            root / "low/recipe.yaml",
+            dict(
+                max_steps=250,
+                optim=dict(lr=0.001, warmup_steps=2),
+                batch_size=4,
+                grad_accum_steps=4,
+                ema_decay=0.99,
+            ),
+        )
         (bundle / "wes.yaml").write_text("test")
         write(
             bundle / "browser/manifest.json", {"wes.yaml": {"sha256": digest(b"test")}}
         )
+        names = [
+            "wes.yaml",
+            "model.safetensors",
+            "browser/model.q8.gguf",
+            "browser/config.json",
+            "voice.safetensors",
+            "tokenizer.json",
+        ]
+        for n in names:
+            (bundle / n).write_text("test")
+        write(
+            bundle / "browser/manifest.json",
+            {k: dict(bytes=4, sha256=digest(b"test")) for k in names},
+        )
         self.assertTrue((release(root, repo, root) / "README.md").exists())
+        import xml.etree.ElementTree as ET
+
+        for svg in ("training_curves.svg", "benchmark.svg"):
+            ET.parse(bundle / svg)
+        self.assertNotIn(
+            "Kyutai", (bundle / "README.md").read_text().split("## License")[0]
+        )
         with self.assertRaises(ValueError):
             release(root, repo, root, automatic=True)
-        write(root / "selection.json", dict(name="low", repo=FAKO, best={"step": 250}))
+        write(
+            root / "selection.json",
+            dict(name="low", repo=FAKO, best={"step": 250, "loss": 0.5}),
+        )
         release(root, FAKO, root / "unrated", automatic=True)
         self.assertIn("ratings are pending", (bundle / "README.md").read_text())
         self.assertTrue((bundle / "infer.py").exists())
-        write(root / "selection.json", dict(name="low", repo=repo, best={"step": 250}))
+        write(
+            root / "selection.json",
+            dict(name="low", repo=repo, best={"step": 250, "loss": 0.5}),
+        )
         (bundle / "wes.yaml").write_text("changed")
         with self.assertRaises(ValueError):
             release(root, repo, root)
